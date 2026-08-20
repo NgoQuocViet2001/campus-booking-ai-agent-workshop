@@ -47,19 +47,22 @@ public class BookingService {
     private final NotificationRepository notificationRepository;
     private final RoomRepository roomRepository;
     private final UserRepository userRepository;
+    private final BookingTransitionPolicy bookingTransitionPolicy;
 
     public BookingService(
             BookingRepository bookingRepository,
             BookingStatusHistoryRepository bookingStatusHistoryRepository,
             NotificationRepository notificationRepository,
             RoomRepository roomRepository,
-            UserRepository userRepository
+            UserRepository userRepository,
+            BookingTransitionPolicy bookingTransitionPolicy
     ) {
         this.bookingRepository = bookingRepository;
         this.bookingStatusHistoryRepository = bookingStatusHistoryRepository;
         this.notificationRepository = notificationRepository;
         this.roomRepository = roomRepository;
         this.userRepository = userRepository;
+        this.bookingTransitionPolicy = bookingTransitionPolicy;
     }
 
     @Transactional
@@ -93,7 +96,7 @@ public class BookingService {
         validateCapacity(attendeeCount, room.getCapacity());
         validateWeeklyQuota(requester.getId(), startTime);
 
-        Room latestRoom = roomRepository.findById(roomId)
+        Room latestRoom = roomRepository.findByIdForBooking(roomId)
             .orElseThrow(() -> new ApiException(
                 HttpStatus.NOT_FOUND,
                 "NOT_FOUND",
@@ -101,6 +104,7 @@ public class BookingService {
             ));
         validateRoomBookable(latestRoom);
         validateCapacity(attendeeCount, latestRoom.getCapacity());
+        bookingTransitionPolicy.ensureTransitionTimeIsAvailable(latestRoom.getId(), startTime, endTime);
 
         Booking booking = new Booking();
         booking.setRequester(requester);

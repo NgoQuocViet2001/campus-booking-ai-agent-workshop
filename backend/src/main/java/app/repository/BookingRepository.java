@@ -33,6 +33,20 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
 
     List<Booking> findByRoomIdAndStatus(Long roomId, String status);
 
+    @Query("""
+        select b
+        from Booking b
+        where b.room.id = :roomId
+          and b.startTime < :blockedUntil
+          and b.endTime > :blockedFrom
+        order by b.startTime asc
+        """)
+    List<Booking> findTransitionCandidates(
+            @Param("roomId") Long roomId,
+            @Param("blockedUntil") OffsetDateTime blockedUntil,
+            @Param("blockedFrom") OffsetDateTime blockedFrom
+    );
+
   long countByStatus(String status);
 
     long countByStatusAndStartTimeGreaterThanEqualAndStartTimeLessThan(
